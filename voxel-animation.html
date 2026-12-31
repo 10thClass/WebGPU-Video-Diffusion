@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voxel Lyric Animation — Style Prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a27;color:#f4f7fb;font:15px system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:18px}
+main{width:min(100%,520px)}h1{font-size:20px;margin:0 0 6px}p{color:#b9c6d5;margin:0 0 14px;line-height:1.5}
+.stage{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;border:1px solid #53647a;border-radius:18px;background:#83b9e7;box-shadow:0 18px 60px #0008}
+canvas{width:100%;height:100%;display:block}
+.controls{display:flex;gap:8px;margin-top:12px}.controls input{min-width:0;flex:1;background:#1d2b3b;border:1px solid #53647a;color:white;border-radius:10px;padding:12px}.controls button{border:0;border-radius:10px;padding:0 16px;background:#9bd46b;color:#172313;font-weight:700}
+small{display:block;color:#9fb0c3;margin-top:9px}
+</style>
+</head>
+<body>
+<main>
+<h1>Voxel Lyric Animation — first visual prototype</h1>
+<p>Blocky 3D-inspired village, moving cyclist, cinematic camera drift and Hindi text on a large background sign.</p>
+<div class="stage"><canvas id="scene" width="540" height="960" aria-label="Animated voxel village scene"></canvas></div>
+<div class="controls"><input id="words" maxlength="22" value="अपना गाँव" aria-label="Hindi sign text"><button id="apply">Update sign</button></div>
+<small>Prototype preview only: this is not yet an AI-rendered video export.</small>
+</main>
+<script>
+const c=document.getElementById('scene'),x=c.getContext('2d');let t=0,sign='अपना गाँव';
+function poly(points,fill,stroke){x.beginPath();points.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=fill;x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=3;x.stroke()}}
+function cube(a,b,w,h,d,col){poly([[a,b],[a+d,b-d],[a+w+d,b-d],[a+w,b]],col[0]);poly([[a+w,b],[a+w+d,b-d],[a+w+d,b+h-d],[a+w,b+h]],col[1]);poly([[a,b],[a+w,b],[a+w,b+h],[a,b+h]],col[2])}
+function tree(px,py,s){cube(px,py-230*s,25*s,230*s,14*s,['#9c7049','#805537','#b98255']);for(let i=0;i<17;i++){let a=px+((i*47)%170-75)*s,b=py-260*s+((i*71)%120-60)*s;cube(a,b,48*s,45*s,12*s,['#4c8a3f','#356d34','#65a34b'])}}
+function draw(){
+ t+=.016;x.clearRect(0,0,540,960);
+ let drift=Math.sin(t*.35)*9;
+ // sky and distant clouds
+ x.fillStyle='#83b8e8';x.fillRect(0,0,540,960);
+ for(let i=0;i<5;i++){let px=(i*143+40+drift*.4)%650-50,py=160+(i%3)*65;x.fillStyle='#fff';x.fillRect(px,py,75,17);x.fillRect(px+18,py-15,42,18);x.fillRect(px+55,py-7,28,12)}
+ // far village tree line
+ x.fillStyle='#9ac18a';x.fillRect(0,390,540,260);
+ for(let i=0;i<13;i++){cube(i*47-15,420+(i%3)*25,42,95,12,['#79a66c','#588b58','#91b879'])}
+ // ground
+ poly([[0,590],[540,590],[540,960],[0,960]],'#6eaa54');
+ for(let i=0;i<10;i++){poly([[i*62,700+(i%2)*90],[i*62+60,700+(i%2)*90],[i*62+60,780+(i%2)*90],[i*62,780+(i%2)*90]],i%2?'#72b65b':'#68a34f')}
+ // road
+ poly([[0,575],[540,575],[540,730],[0,730]],'#c8b18b');
+ poly([[0,575],[540,575],[540,593],[0,593]],'#d9c39c');
+ // tree
+ tree(70+drift,590,1.22);tree(12+drift,560,.72);
+ // sign post and wooden board
+ cube(370,380,18,235,9,['#9c6a3e','#75472a','#bd8954']);
+ cube(235,365,250,112,18,['#9b6438','#70452a','#bd8952']);
+ for(let i=0;i<5;i++)cube(245+i*48,370,5,100,4,['#a87345','#80502f','#c38a57']);
+ x.save();x.textAlign='center';x.font='bold 44px system-ui';x.lineWidth=2;x.strokeStyle='#633a22';x.fillStyle='#f4d18a';x.strokeText(sign,360,435);x.fillText(sign,360,435);x.restore();
+ // cyclist wheels
+ let bx=205+Math.sin(t*.9)*24,by=655;
+ x.strokeStyle='#202b32';x.lineWidth=6;
+ for(let wx of [bx-55,bx+55]){x.beginPath();x.arc(wx,by,32,0,Math.PI*2);x.stroke();x.strokeStyle='#64717a';x.lineWidth=2;for(let a=0;a<8;a++){let q=a*Math.PI/4;x.beginPath();x.moveTo(wx,by);x.lineTo(wx+32*Math.cos(q),by+32*Math.sin(q));x.stroke()}x.strokeStyle='#202b32';x.lineWidth=6}
+ x.strokeStyle='#28343a';x.lineWidth=5;x.beginPath();x.moveTo(bx-55,by);x.lineTo(bx-10,by-50);x.lineTo(bx+55,by);x.lineTo(bx-55,by);x.moveTo(bx-10,by-50);x.lineTo(bx+4,by);x.lineTo(bx+55,by);x.stroke();
+ // rider torso/head/arms/legs
+ x.save();x.translate(bx,0);
+ poly([[ -18,565],[15,570],[27,620],[-28,615]],'#c83c3d');poly([[-15,570],[9,570],[20,610],[-8,615]],'#f0eee5');
+ x.fillStyle='#f0c59a';x.fillRect(-8,540,28,28);x.fillStyle='#252a31';x.fillRect(-11,533,33,15);x.fillRect(12,543,8,9);
+ x.strokeStyle='#d6b28b';x.lineWidth=8;x.beginPath();x.moveTo(-10,580);x.lineTo(24,612);x.lineTo(43,607);x.stroke();
+ x.strokeStyle='#30323a';x.lineWidth=9;x.beginPath();x.moveTo(-5,615);x.lineTo(-33,645);x.lineTo(-52,650);x.moveTo(15,615);x.lineTo(39,640);x.lineTo(54,648);x.stroke();
+ x.restore();
+ // small flowers and grass blocks
+ for(let i=0;i<22;i++){let px=(i*79+20)%540,py=760+(i*31)%180;cube(px,py,9,27,5,['#4c8e3b','#367236','#71b34e']);if(i%4===0){x.fillStyle='#f2d36a';x.fillRect(px+3,py-10,12,12)}}
+ // foreground soft vignette
+ let g=x.createLinearGradient(0,0,0,960);g.addColorStop(0,'#0000');g.addColorStop(1,'#16251b33');x.fillStyle=g;x.fillRect(0,0,540,960);
+ requestAnimationFrame(draw)
+}
+document.getElementById('apply').onclick=()=>{let v=document.getElementById('words').value.trim();if(v)sign=v};
+draw();
+</script>
+</body></html>
